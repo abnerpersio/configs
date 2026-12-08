@@ -1,0 +1,116 @@
+{
+  "version": 4,
+  "lines": [
+    [
+      {
+        "id": "95af3459-7aab-409d-830b-367ca2c32d99",
+        "type": "current-working-dir",
+        "metadata": {
+          "segments": "1",
+          "label": ""
+        }
+      },
+      {
+        "id": "76a5db06-55f0-41ad-b247-5f9d1edc6f77",
+        "type": "separator"
+      },
+      {
+        "id": "1ae67e76-a5a7-4b09-b57c-bbbc35078cad",
+        "type": "git-branch"
+      }
+    ],
+    [
+      {
+        "id": "64736209-8ad6-4868-a2df-00495c693e84",
+        "type": "separator"
+      },
+      {
+        "id": "session-usage",
+        "type": "session-usage",
+        "color": "brightBlue"
+      },
+      {
+        "id": "sep1",
+        "type": "separator"
+      },
+      {
+        "id": "weekly-usage",
+        "type": "weekly-usage",
+        "color": "brightBlue"
+      },
+      {
+        "id": "sep-fable",
+        "type": "separator"
+      },
+      {
+        "id": "reset-timer",
+        "type": "reset-timer",
+        "color": "brightBlue"
+      },
+      {
+        "id": "sep3",
+        "type": "separator"
+      },
+      {
+        "id": "model",
+        "type": "model",
+        "color": "magenta"
+      },
+      {
+        "id": "sep4",
+        "type": "separator"
+      },
+      {
+        "id": "session-id",
+        "type": "claude-session-id",
+        "color": "cyan"
+      }
+    ],
+    [
+      {
+        "id": "context-bar",
+        "type": "context-bar",
+        "color": "blue"
+      },
+      {
+        "id": "sep-weekly-pace",
+        "type": "separator"
+      },
+      {
+        "id": "slot-status",
+        "type": "slot-status",
+        "color": "green"
+      }
+    ]
+  ],
+  "flexMode": "full-minus-40",
+  "compactThreshold": 60,
+  "colorLevel": 2,
+  "defaultPaddingSide": "both",
+  "inheritSeparatorColors": false,
+  "globalBold": false,
+  "gitCacheTtlSeconds": 5,
+  "terminalWidthCacheTtlSeconds": 5,
+  "customCommandCacheTtlSeconds": 0,
+  "minimalistMode": false,
+  "weeklyEstimate": true,
+  "weeklyEstimateDecimals": 1,
+  "powerline": {
+    "enabled": false,
+    "separators": [
+      ""
+    ],
+    "separatorInvertBackground": [
+      false
+    ],
+    "startCaps": [],
+    "endCaps": [],
+    "autoAlign": false,
+    "continueThemeAcrossLines": false
+  },
+  "offHours": {
+    "enabled": false,
+    "startMinutes": 1320,
+    "endMinutes": 420
+  }
+}
