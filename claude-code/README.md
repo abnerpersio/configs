@@ -2,7 +2,7 @@
 
 Status line do Claude Code usando [ccstatusline-usage](https://github.com/pcvelz/ccstatusline-usage).
 
-Linha 1: pasta do projeto e branch git. Linha 2: uso da sessão e da semana, timer de reset, modelo e ID da sessão. Linha 3: barra de contexto.
+Linha 1: nome do repositório (widget `git-root-dir`, sem o `.../` do `current-working-dir`) e branch git sem ícone. Linha 2: uso da sessão e da semana, timer de reset, modelo e ID da sessão.
 
 ### Instalação
 
