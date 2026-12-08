@@ -4,11 +4,7 @@
     [
       {
         "id": "95af3459-7aab-409d-830b-367ca2c32d99",
-        "type": "current-working-dir",
-        "metadata": {
-          "segments": "1",
-          "label": ""
-        }
+        "type": "git-root-dir"
       },
       {
         "id": "76a5db06-55f0-41ad-b247-5f9d1edc6f77",
@@ -16,7 +12,8 @@
       },
       {
         "id": "1ae67e76-a5a7-4b09-b57c-bbbc35078cad",
-        "type": "git-branch"
+        "type": "git-branch",
+        "character": ""
       }
     ],
     [
@@ -64,22 +61,6 @@
         "id": "session-id",
         "type": "claude-session-id",
         "color": "cyan"
-      }
-    ],
-    [
-      {
-        "id": "context-bar",
-        "type": "context-bar",
-        "color": "blue"
-      },
-      {
-        "id": "sep-weekly-pace",
-        "type": "separator"
-      },
-      {
-        "id": "slot-status",
-        "type": "slot-status",
-        "color": "green"
       }
     ]
   ],
