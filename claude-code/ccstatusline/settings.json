@@ -4,7 +4,16 @@
     [
       {
         "id": "95af3459-7aab-409d-830b-367ca2c32d99",
-        "type": "git-root-dir"
+        "type": "git-root-dir",
+        "metadata": {
+          "hide": "no-git"
+        }
+      },
+      {
+        "id": "folder-name-no-git",
+        "type": "custom-command",
+        "commandPath": "git rev-parse --is-inside-work-tree >/dev/null 2>&1 || basename \"$PWD\"",
+        "color": "cyan"
       },
       {
         "id": "76a5db06-55f0-41ad-b247-5f9d1edc6f77",
@@ -13,7 +22,10 @@
       {
         "id": "1ae67e76-a5a7-4b09-b57c-bbbc35078cad",
         "type": "git-branch",
-        "character": ""
+        "character": "",
+        "metadata": {
+          "hide": "no-git"
+        }
       }
     ],
     [
