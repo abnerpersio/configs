@@ -12,8 +12,9 @@
       {
         "id": "folder-name-no-git",
         "type": "custom-command",
-        "commandPath": "git rev-parse --is-inside-work-tree >/dev/null 2>&1 || basename \"$PWD\"",
-        "color": "cyan"
+        "commandPath": "node -e \"let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let w=process.cwd();try{w=JSON.parse(d).cwd||w}catch{}try{require('child_process').execFileSync('git',['-C',w,'rev-parse','--is-inside-work-tree'],{stdio:'ignore'})}catch{console.log(require('path').basename(w))}})\"",
+        "color": "cyan",
+        "timeout": 2000
       },
       {
         "id": "76a5db06-55f0-41ad-b247-5f9d1edc6f77",
