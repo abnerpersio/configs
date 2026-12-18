@@ -2,7 +2,7 @@
 
 Status line do Claude Code usando [ccstatusline-usage](https://github.com/pcvelz/ccstatusline-usage).
 
-Linha 1: nome do repositório (o principal, mesmo dentro de uma worktree), branch (`⎇`, ou SHA curto se detached), nome da sessão ou do agente (`🤖`, `session_name` com fallback para `agent.name`, cortado em 30 caracteres com `…`; some se não houver nome). Fora de um repositório git, aparece o nome da pasta atual. Linha 2: percentual de contexto, uso da sessão e da semana, timer de reset da janela de 5h e modelo.
+Linha 1: nome do repositório (o principal, mesmo dentro de uma worktree), branch (`⎇`, ou SHA curto se detached), nome da sessão ou do agente (`🤖`, `session_name` com fallback para `agent.name`, cortado em 30 caracteres com `…`; some se não houver nome). Fora de um repositório git, aparece o nome da pasta atual. Linha 2: uso da sessão e da semana, timer de reset da janela de 5h, modelo e, por último, o percentual de contexto em cinza (`brightBlack`).
 
 ### Linux, macOS e Windows
 
