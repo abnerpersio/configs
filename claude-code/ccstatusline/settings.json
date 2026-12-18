@@ -34,7 +34,7 @@
       {
         "id": "session-name",
         "type": "custom-command",
-        "commandPath": "node -e \"let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let j={};try{j=JSON.parse(d)}catch{}const n=j.session_name||(j.agent&&j.agent.name);if(n)console.log('\\uD83E\\uDD16 '+n)})\"",
+        "commandPath": "node -e \"let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let j={};try{j=JSON.parse(d)}catch{}let n=j.session_name||(j.agent&&j.agent.name);if(!n)return;n=[...n];if(n.length>20)n=n.slice(0,19).concat('\\u2026');console.log('\\uD83E\\uDD16 '+n.join(''))})\"",
         "color": "yellow"
       },
       {
