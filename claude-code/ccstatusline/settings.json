@@ -5,14 +5,16 @@
       {
         "id": "95af3459-7aab-409d-830b-367ca2c32d99",
         "type": "custom-command",
-        "commandPath": "d=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && basename \"$(dirname \"$d\")\"",
-        "color": "cyan"
+        "commandPath": "node -e \"let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let j={};try{j=JSON.parse(d)}catch{}const w=j.cwd||process.cwd();const g=a=>require('child_process').execFileSync('git',['-C',w,...a],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim();try{console.log(require('path').basename(require('path').dirname(g(['rev-parse','--path-format=absolute','--git-common-dir']))))}catch{}})\"",
+        "color": "cyan",
+        "timeout": 2000
       },
       {
         "id": "folder-name-no-git",
         "type": "custom-command",
-        "commandPath": "git rev-parse --is-inside-work-tree >/dev/null 2>&1 || basename \"$PWD\"",
-        "color": "cyan"
+        "commandPath": "node -e \"let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let j={};try{j=JSON.parse(d)}catch{}const w=j.cwd||process.cwd();const g=a=>require('child_process').execFileSync('git',['-C',w,...a],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim();try{g(['rev-parse','--is-inside-work-tree'])}catch{console.log(require('path').basename(w))}})\"",
+        "color": "cyan",
+        "timeout": 2000
       },
       {
         "id": "76a5db06-55f0-41ad-b247-5f9d1edc6f77",
@@ -21,8 +23,9 @@
       {
         "id": "1ae67e76-a5a7-4b09-b57c-bbbc35078cad",
         "type": "custom-command",
-        "commandPath": "b=$(git branch --show-current 2>/dev/null); [ -z \"$b\" ] && b=$(git rev-parse --short HEAD 2>/dev/null); [ -n \"$b\" ] && echo \"⎇ $b\"",
-        "color": "green"
+        "commandPath": "node -e \"let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let j={};try{j=JSON.parse(d)}catch{}const w=j.cwd||process.cwd();const g=a=>require('child_process').execFileSync('git',['-C',w,...a],{encoding:'utf8',stdio:['ignore','pipe','ignore']}).trim();let b='';try{b=g(['branch','--show-current'])||g(['rev-parse','--short','HEAD'])}catch{}if(b)console.log('\\u2387 '+b)})\"",
+        "color": "green",
+        "timeout": 2000
       },
       {
         "id": "sep-name",
@@ -31,7 +34,7 @@
       {
         "id": "session-name",
         "type": "custom-command",
-        "commandPath": "jq -r \"(.session_name // .agent.name // empty) | \\\"🤖 \\(.)\\\"\"",
+        "commandPath": "node -e \"let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let j={};try{j=JSON.parse(d)}catch{}const n=j.session_name||(j.agent&&j.agent.name);if(n)console.log('\\uD83E\\uDD16 '+n)})\"",
         "color": "yellow"
       },
       {
@@ -41,7 +44,7 @@
       {
         "id": "session-usage",
         "type": "custom-command",
-        "commandPath": "jq -r '.rate_limits.five_hour.used_percentage // empty | \"Session: \\(round)%\"'",
+        "commandPath": "node -e \"let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let j={};try{j=JSON.parse(d)}catch{}const p=j.rate_limits&&j.rate_limits.five_hour&&j.rate_limits.five_hour.used_percentage;if(p!=null)console.log('Session: '+Math.round(p)+String.fromCharCode(37))})\"",
         "color": "brightBlue"
       },
       {
@@ -51,7 +54,7 @@
       {
         "id": "weekly-usage",
         "type": "custom-command",
-        "commandPath": "jq -r '.rate_limits.seven_day.used_percentage // empty | \"Weekly: \\(round)%\"'",
+        "commandPath": "node -e \"let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let j={};try{j=JSON.parse(d)}catch{}const p=j.rate_limits&&j.rate_limits.seven_day&&j.rate_limits.seven_day.used_percentage;if(p!=null)console.log('Weekly: '+Math.round(p)+String.fromCharCode(37))})\"",
         "color": "brightBlue"
       }
     ],
@@ -68,7 +71,7 @@
       {
         "id": "reset-timer",
         "type": "custom-command",
-        "commandPath": "jq -r '.rate_limits.five_hour.resets_at // empty | (. - now) as $d | if $d<=0 then \"Resets in: 0:00 hr\" else \"Resets in: \\($d/3600|floor):\\(($d%3600/60|floor)|tostring|if length<2 then \"0\"+. else . end) hr\" end'",
+        "commandPath": "node -e \"let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let j={};try{j=JSON.parse(d)}catch{}const r=j.rate_limits&&j.rate_limits.five_hour&&j.rate_limits.five_hour.resets_at;if(r==null)return;const s=r-Date.now()/1000;if(s<=0)return console.log('Resets in: 0:00 hr');const h=Math.floor(s/3600);const m=Math.floor((s-h*3600)/60);console.log('Resets in: '+h+':'+String(m).padStart(2,'0')+' hr')})\"",
         "color": "brightBlue"
       },
       {
