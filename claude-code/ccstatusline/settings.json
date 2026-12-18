@@ -12,9 +12,8 @@
       {
         "id": "folder-name-no-git",
         "type": "custom-command",
-        "commandPath": "node -e \"let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let w=process.cwd();try{w=JSON.parse(d).cwd||w}catch{}try{require('child_process').execFileSync('git',['-C',w,'rev-parse','--is-inside-work-tree'],{stdio:'ignore'})}catch{console.log(require('path').basename(w))}})\"",
-        "color": "cyan",
-        "timeout": 2000
+        "commandPath": "git rev-parse --is-inside-work-tree >/dev/null 2>&1 || basename \"$PWD\"",
+        "color": "cyan"
       },
       {
         "id": "76a5db06-55f0-41ad-b247-5f9d1edc6f77",
@@ -27,34 +26,42 @@
         "metadata": {
           "hide": "no-git"
         }
-      }
-    ],
-    [
+      },
       {
-        "id": "64736209-8ad6-4868-a2df-00495c693e84",
+        "id": "sep-s0",
         "type": "separator"
       },
       {
         "id": "session-usage",
-        "type": "session-usage",
+        "type": "custom-command",
+        "commandPath": "jq -r '.rate_limits.five_hour.used_percentage // empty | \"Session: \\(round)%\"'",
         "color": "brightBlue"
+      },
+      {
+        "id": "sep-s1",
+        "type": "separator"
+      },
+      {
+        "id": "weekly-usage",
+        "type": "custom-command",
+        "commandPath": "jq -r '.rate_limits.seven_day.used_percentage // empty | \"Weekly: \\(round)%\"'",
+        "color": "brightBlue"
+      }
+    ],
+    [
+      {
+        "id": "ctx-pct",
+        "type": "context-percentage",
+        "color": "blue"
       },
       {
         "id": "sep1",
         "type": "separator"
       },
       {
-        "id": "weekly-usage",
-        "type": "weekly-usage",
-        "color": "brightBlue"
-      },
-      {
-        "id": "sep-fable",
-        "type": "separator"
-      },
-      {
         "id": "reset-timer",
-        "type": "reset-timer",
+        "type": "custom-command",
+        "commandPath": "jq -r '.rate_limits.five_hour.resets_at // empty | (. - now) as $d | if $d<=0 then \"Resets in: 0:00 hr\" else \"Resets in: \\($d/3600|floor):\\(($d%3600/60|floor)|tostring|if length<2 then \"0\"+. else . end) hr\" end'",
         "color": "brightBlue"
       },
       {
@@ -65,15 +72,6 @@
         "id": "model",
         "type": "model",
         "color": "magenta"
-      },
-      {
-        "id": "sep4",
-        "type": "separator"
-      },
-      {
-        "id": "session-id",
-        "type": "claude-session-id",
-        "color": "cyan"
       }
     ]
   ],
