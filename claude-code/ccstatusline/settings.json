@@ -30,15 +30,6 @@
     ],
     [
       {
-        "id": "ctx-len",
-        "type": "context-length",
-        "color": "brightBlack"
-      },
-      {
-        "id": "sep-c1",
-        "type": "separator"
-      },
-      {
         "id": "ctx-pct",
         "type": "context-percentage",
         "color": "blue"
@@ -81,15 +72,6 @@
         "id": "model",
         "type": "model",
         "color": "magenta"
-      },
-      {
-        "id": "sep4",
-        "type": "separator"
-      },
-      {
-        "id": "session-id",
-        "type": "claude-session-id",
-        "color": "cyan"
       }
     ]
   ],
