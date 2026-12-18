@@ -34,8 +34,15 @@
       {
         "id": "session-name",
         "type": "custom-command",
-        "commandPath": "node -e \"let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let j={};try{j=JSON.parse(d)}catch{}let n=j.session_name||(j.agent&&j.agent.name);if(!n)return;n=[...n];if(n.length>20)n=n.slice(0,19).concat('\\u2026');console.log('\\uD83E\\uDD16 '+n.join(''))})\"",
+        "commandPath": "node -e \"let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let j={};try{j=JSON.parse(d)}catch{}let n=j.session_name||(j.agent&&j.agent.name);if(!n)return;n=[...n];if(n.length>30)n=n.slice(0,29).concat('\\u2026');console.log('\\uD83E\\uDD16 '+n.join(''))})\"",
         "color": "yellow"
+      }
+    ],
+    [
+      {
+        "id": "ctx-pct",
+        "type": "context-percentage",
+        "color": "blue"
       },
       {
         "id": "sep-s0",
@@ -56,13 +63,6 @@
         "type": "custom-command",
         "commandPath": "node -e \"let d='';process.stdin.on('data',c=>d+=c).on('end',()=>{let j={};try{j=JSON.parse(d)}catch{}const p=j.rate_limits&&j.rate_limits.seven_day&&j.rate_limits.seven_day.used_percentage;if(p!=null)console.log('Weekly: '+Math.round(p)+String.fromCharCode(37))})\"",
         "color": "brightBlue"
-      }
-    ],
-    [
-      {
-        "id": "ctx-pct",
-        "type": "context-percentage",
-        "color": "blue"
       },
       {
         "id": "sep1",
