@@ -20,11 +20,9 @@
       },
       {
         "id": "1ae67e76-a5a7-4b09-b57c-bbbc35078cad",
-        "type": "git-branch",
-        "character": "",
-        "metadata": {
-          "hide": "no-git"
-        }
+        "type": "custom-command",
+        "commandPath": "b=$(git branch --show-current 2>/dev/null); [ -z \"$b\" ] && b=$(git rev-parse --short HEAD 2>/dev/null); [ -n \"$b\" ] && echo \"⎇ $b\"",
+        "color": "green"
       },
       {
         "id": "sep-name",
@@ -33,7 +31,7 @@
       {
         "id": "session-name",
         "type": "custom-command",
-        "commandPath": "jq -r \".session_name // .agent.name // empty\"",
+        "commandPath": "jq -r \"(.session_name // .agent.name // empty) | \\\"🤖 \\(.)\\\"\"",
         "color": "yellow"
       },
       {
