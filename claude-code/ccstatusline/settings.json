@@ -4,10 +4,9 @@
     [
       {
         "id": "95af3459-7aab-409d-830b-367ca2c32d99",
-        "type": "git-root-dir",
-        "metadata": {
-          "hide": "no-git"
-        }
+        "type": "custom-command",
+        "commandPath": "d=$(git rev-parse --path-format=absolute --git-common-dir 2>/dev/null) && basename \"$(dirname \"$d\")\"",
+        "color": "cyan"
       },
       {
         "id": "folder-name-no-git",
@@ -21,11 +20,19 @@
       },
       {
         "id": "1ae67e76-a5a7-4b09-b57c-bbbc35078cad",
-        "type": "git-branch",
-        "character": "",
-        "metadata": {
-          "hide": "no-git"
-        }
+        "type": "custom-command",
+        "commandPath": "b=$(git branch --show-current 2>/dev/null); [ -z \"$b\" ] && b=$(git rev-parse --short HEAD 2>/dev/null); [ -n \"$b\" ] && echo \"⎇ $b\"",
+        "color": "green"
+      },
+      {
+        "id": "sep-name",
+        "type": "separator"
+      },
+      {
+        "id": "session-name",
+        "type": "custom-command",
+        "commandPath": "jq -r \"(.session_name // .agent.name // empty) | \\\"🤖 \\(.)\\\"\"",
+        "color": "yellow"
       },
       {
         "id": "sep-s0",
