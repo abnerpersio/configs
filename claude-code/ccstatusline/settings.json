@@ -26,6 +26,26 @@
         "metadata": {
           "hide": "no-git"
         }
+      },
+      {
+        "id": "sep-s0",
+        "type": "separator"
+      },
+      {
+        "id": "session-usage",
+        "type": "custom-command",
+        "commandPath": "jq -r '.rate_limits.five_hour.used_percentage // empty | \"Session: \\(round)%\"'",
+        "color": "brightBlue"
+      },
+      {
+        "id": "sep-s1",
+        "type": "separator"
+      },
+      {
+        "id": "weekly-usage",
+        "type": "custom-command",
+        "commandPath": "jq -r '.rate_limits.seven_day.used_percentage // empty | \"Weekly: \\(round)%\"'",
+        "color": "brightBlue"
       }
     ],
     [
@@ -36,26 +56,6 @@
       },
       {
         "id": "sep1",
-        "type": "separator"
-      },
-      {
-        "id": "session-usage",
-        "type": "custom-command",
-        "commandPath": "jq -r '.rate_limits.five_hour.used_percentage // empty | \"Session: \\(round)%\"'",
-        "color": "brightBlue"
-      },
-      {
-        "id": "sep2",
-        "type": "separator"
-      },
-      {
-        "id": "weekly-usage",
-        "type": "custom-command",
-        "commandPath": "jq -r '.rate_limits.seven_day.used_percentage // empty | \"Weekly: \\(round)%\"'",
-        "color": "brightBlue"
-      },
-      {
-        "id": "sep-fable",
         "type": "separator"
       },
       {
