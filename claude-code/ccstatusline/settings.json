@@ -28,6 +28,16 @@
         }
       },
       {
+        "id": "sep-name",
+        "type": "separator"
+      },
+      {
+        "id": "session-name",
+        "type": "custom-command",
+        "commandPath": "jq -r \".session_name // .agent.name // empty\"",
+        "color": "yellow"
+      },
+      {
         "id": "sep-s0",
         "type": "separator"
       },
