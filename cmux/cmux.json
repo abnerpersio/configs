@@ -103,9 +103,10 @@
       "keywords": ["prune", "worktree"],
       "command": "~/dev/configs/cmux/bin/cwt prune"
     },
-    "josue-qa": { "type": "text", "title": "josue: QA", "text": "/josue:qa", "submit": true },
-    "josue-open-pr": { "type": "text", "title": "josue: abrir PR", "text": "/josue:open-pr", "submit": true },
-    "josue-address-review": { "type": "text", "title": "josue: responder review", "text": "/josue:address-review", "submit": true }
+    // Digitam no terminal em foco: use com o foco no Claude.
+    "josue-qa": { "type": "command", "title": "josue: QA", "command": "/josue:qa", "target": "currentTerminal" },
+    "josue-open-pr": { "type": "command", "title": "josue: abrir PR", "command": "/josue:open-pr", "target": "currentTerminal" },
+    "josue-address-review": { "type": "command", "title": "josue: responder review", "command": "/josue:address-review", "target": "currentTerminal" }
   },
 
   "ui": {
