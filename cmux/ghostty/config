@@ -1,0 +1,17 @@
+# Migrado do perfil Default do iTerm2.
+font-family = Monaco
+font-size = 12
+theme = light:abner-light,dark:abner-dark
+bold-color = bright
+
+cursor-style = block
+cursor-style-blink = false
+# Sem isto, a integração com o shell troca o cursor para barra no prompt.
+shell-integration-features = no-cursor
+
+# Option continua digitando caracteres especiais, como no iTerm2.
+macos-option-as-alt = false
+copy-on-select = clipboard
+
+# Em bytes, por terminal. O iTerm2 guardava só 1000 linhas.
+scrollback-limit = 50000000

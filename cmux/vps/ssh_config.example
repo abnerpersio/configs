@@ -1,0 +1,6 @@
+# Cole no ~/.ssh/config do Mac e troque HostName e User.
+Host vps
+  HostName nome-da-vps.seu-tailnet.ts.net
+  User abner
+  ServerAliveInterval 30
+  ServerAliveCountMax 4
