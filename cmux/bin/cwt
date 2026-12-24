@@ -1,0 +1,351 @@
+#!/usr/bin/env bash
+# cwt: uma sessão = uma worktree com o Claude Code aberto.
+# Mac: abre workspaces do cmux. Linux (VPS): abre sessões do tmux.
+set -euo pipefail
+
+SELF="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/$(basename "${BASH_SOURCE[0]}")"
+ROOTS="${CWT_ROOTS:-$HOME/dev:$HOME/makasi}"
+VPS="${CWT_VPS:-vps}"
+# No fim do PATH, para não passar na frente do cmux e do claude que o app injeta.
+export PATH="$PATH:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin"
+
+usage() {
+  cat <<'TXT'
+cwt new [tarefa] [--repo <pasta>]   nova worktree + Claude
+    tarefa: "lembretes de pedidos"  -> feat/lembretes-de-pedidos
+            "fix: total errado"     -> fix/total-errado
+            "#42"                   -> issue 42, com /josue:implement-issue
+            "pr 17"                 -> PR 17, com /josue:review-pr
+cwt ls                              worktrees de todos os projetos
+cwt rm [pasta]                      remove uma worktree (a atual, por padrão)
+cwt prune                           remove as worktrees de PRs já mergeadas
+cwt setup                           instala as dependências da worktree atual
+cwt vps [setup|attach|ls]           VPS: nova sessão, preparar, espelhar, listar
+TXT
+}
+
+die() { printf 'cwt: %s\n' "$*" >&2; exit 1; }
+need() { command -v "$1" >/dev/null 2>&1 || die "falta o comando '$1'"; }
+confirm() { local a; read -r -p "$1 [s/N] " a; [[ "$a" == [sSyY]* ]]; }
+
+# Raiz do checkout principal, mesmo quando chamado de dentro de uma worktree.
+main_root() {
+  local common
+  common="$(git -C "$1" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)" || return 1
+  [[ "$(basename "$common")" == .git ]] || return 1
+  dirname "$common"
+}
+
+repos() {
+  local root d
+  local IFS=:
+  for root in $ROOTS; do
+    for d in "$root"/*/; do
+      if [[ -d "${d}.git" ]]; then printf '%s\n' "${d%/}"; fi
+    done
+  done
+}
+
+pick_repo() {
+  local list choice
+  list="$(repos)"
+  [[ -n "$list" ]] || die "nenhum repositório em $ROOTS"
+  if command -v fzf >/dev/null 2>&1; then
+    printf '%s\n' "$list" | fzf --prompt='Projeto: ' --height=60% --reverse
+    return
+  fi
+  local IFS=$'\n'
+  PS3='Projeto (número): '
+  # shellcheck disable=SC2086
+  select choice in $list; do
+    if [[ -n "$choice" ]]; then printf '%s\n' "$choice"; return; fi
+  done
+  return 1
+}
+
+slugify() {
+  printf '%s' "$1" | perl -CS -MUnicode::Normalize -ne \
+    '$_ = lc NFD($_); s/\p{Mn}//g; s/[^a-z0-9]+/-/g; s/^-+|-+$//g; $_ = substr($_, 0, 48); s/-+$//; print'
+}
+
+default_branch() {
+  local ref
+  ref="$(git -C "$1" symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)"
+  if [[ -z "$ref" ]]; then
+    git -C "$1" remote set-head origin --auto >/dev/null 2>&1 || true
+    ref="$(git -C "$1" symbolic-ref --quiet --short refs/remotes/origin/HEAD 2>/dev/null || true)"
+  fi
+  [[ -n "$ref" ]] || die "não achei a branch padrão de origin em $1"
+  printf '%s\n' "${ref#origin/}"
+}
+
+copy_one() {
+  local src="$1/$3" dest="$2/$3"
+  # Nada de symlink nem de arquivo que a worktree já tem (versionado).
+  if [[ -L "$src" || ! -f "$src" || -e "$dest" ]]; then return 0; fi
+  mkdir -p "$(dirname "$dest")"
+  cp -p "$src" "$dest"
+  printf '  copiado: %s\n' "$3"
+}
+
+# Arquivos locais que o git não leva para a worktree. Mostra só os nomes.
+copy_local_files() {
+  local root="$1" wt="$2" f
+  while IFS= read -r f; do
+    copy_one "$root" "$wt" "${f#./}"
+  done < <(cd "$root" && find . -maxdepth 4 \
+    \( -name node_modules -o -name .git -o -name .next -o -name dist \) -prune -o \
+    -type f \( -name .env -o -name '.env.*' -o -name '.dev.vars*' \
+      -o -path '*/.claude/settings.local.json' \) -print)
+  if [[ -f "$root/.worktreeinclude" ]]; then
+    while IFS= read -r f; do
+      copy_one "$root" "$wt" "$f"
+    done < <(git -C "$root" ls-files --others --ignored --exclude-from="$root/.worktreeinclude")
+  fi
+}
+
+on_mac_cmux() { [[ "$(uname -s)" == Darwin ]] && command -v cmux >/dev/null 2>&1; }
+
+open_cmux() {
+  local root="$1" wt="$2" title="$3" claude_cmd="$4" setup_args="$5"
+  local group_ref out layout
+  local group_args=()
+  # Um grupo por projeto na barra lateral. Sem suporte a grupos, segue sem.
+  out="$(cmux workspace-group create --name "$(basename "$root")" --cwd "$root" \
+    --idempotency-key "cwt:$root" 2>/dev/null || true)"
+  group_ref="$(printf '%s' "$out" | grep -oE 'workspace_group:[0-9]+' | head -1 || true)"
+  if [[ -n "$group_ref" ]]; then group_args=(--group "$group_ref"); fi
+  # claude_cmd e SELF não têm aspas duplas nem barra invertida: seguro em JSON.
+  layout="{\"direction\":\"horizontal\",\"split\":0.64,\"children\":[
+    {\"pane\":{\"surfaces\":[{\"type\":\"terminal\",\"name\":\"Claude\",\"command\":\"$claude_cmd\",\"focus\":true}]}},
+    {\"pane\":{\"surfaces\":[{\"type\":\"terminal\",\"name\":\"Setup e dev\",\"command\":\"'$SELF' setup$setup_args\"}]}}]}"
+  cmux new-workspace --name "$title" --cwd "$wt" --focus true \
+    ${group_args[@]+"${group_args[@]}"} --layout "$layout" >/dev/null
+  # Fecha o workspace que só serviu para perguntar a tarefa.
+  if [[ -n "${CWT_LAUNCHER:-}" && -n "${CMUX_WORKSPACE_ID:-}" ]]; then
+    cmux close-workspace --workspace "$CMUX_WORKSPACE_ID" >/dev/null
+  fi
+}
+
+open_tmux() {
+  local root="$1" wt="$2" title="$3" claude_cmd="$4" setup_args="$5" name pane
+  need tmux
+  name="$(basename "$root")-$title"
+  name="${name//[.:\/ ]/-}"
+  if ! tmux has-session -t "=$name" 2>/dev/null; then
+    pane="$(tmux new-session -d -P -F '#{pane_id}' -s "$name" -c "$wt")"
+    tmux split-window -d -h -l 36% -t "$pane" -c "$wt" "'$SELF' setup$setup_args; exec \"\${SHELL:-/bin/bash}\" -l"
+    tmux send-keys -t "$pane" -l "$claude_cmd"
+    tmux send-keys -t "$pane" Enter
+  fi
+  printf 'Sessão tmux: %s\n' "$name"
+  if [[ ! -t 0 ]]; then return 0; fi
+  if [[ -n "${TMUX:-}" ]]; then tmux switch-client -t "=$name"; else exec tmux attach -t "=$name"; fi
+}
+
+cmd_new() {
+  local task="" repo=""
+  while [[ $# -gt 0 ]]; do
+    case "$1" in
+      --repo) repo="${2:?--repo precisa de uma pasta}"; shift 2 ;;
+      *) task="${task:+$task }$1"; shift ;;
+    esac
+  done
+  need git; need perl
+
+  local root
+  if [[ -n "$repo" ]]; then root="$(main_root "$repo")" || die "$repo não é um repositório git"
+  elif ! root="$(main_root "$PWD")"; then
+    repo="$(pick_repo)" || die "nenhum projeto escolhido"
+    root="$(main_root "$repo")" || die "$repo não é um repositório git"
+  fi
+
+  printf '\nProjeto: %s\n' "$(basename "$root")"
+  if [[ -z "$task" ]]; then
+    printf 'Tarefa: descrição, "fix: ...", #issue ou "pr N". Vazio cria um rascunho.\n'
+    read -r -p '> ' task
+  fi
+
+  local kind=topic num="" type=feat branch slug title prompt=""
+  if [[ "$task" =~ ^#([0-9]+)$ ]]; then kind=issue; num="${BASH_REMATCH[1]}"
+  elif [[ "$task" =~ ^[pP][rR]\ *#?([0-9]+)$ ]]; then kind='pr'; num="${BASH_REMATCH[1]}"
+  fi
+
+  local base
+  base="$(default_branch "$root")"
+  printf 'Atualizando origin/%s...\n' "$base"
+  git -C "$root" fetch --quiet origin "$base"
+
+  case "$kind" in
+    issue)
+      need gh
+      local info
+      info="$(cd "$root" && gh issue view "$num" --json title,labels \
+        --jq '([.labels[].name] | join(",")) + "\t" + .title')" || die "não consegui ler a issue #$num"
+      case ",${info%%$'\t'*}," in *,fix,*|*,bug,*) type=fix ;; esac
+      slug="$num-$(slugify "${info#*$'\t'}")"
+      branch="$type/$slug"
+      # O passo 4 da skill faz "git switch main", que falha numa worktree.
+      prompt="/josue:implement-issue $num Esta sessão já está numa worktree própria, na branch $branch, criada de origin/$base atualizado. Pule o passo de criar branch e não rode git switch $base."
+      ;;
+    pr)
+      need gh
+      slug="pr-$num"; branch=""
+      prompt="/josue:review-pr $num Esta sessão já está numa worktree própria com a branch da PR. Não troque de branch nem remova a worktree."
+      ;;
+    topic)
+      if [[ "$task" =~ ^(feat|fix|data|refactor|style|perf|test|docs|build|ci|chore)[:/]\ *(.+)$ ]]; then
+        type="${BASH_REMATCH[1]}"; task="${BASH_REMATCH[2]}"
+      fi
+      slug="$(slugify "$task")"
+      if [[ -z "$slug" ]]; then type=chore; slug="rascunho-$(date +%m%d-%H%M%S)"; fi
+      branch="$type/$slug"
+      ;;
+  esac
+
+  title="$slug"
+  if [[ "$kind" == topic ]]; then title="$type-$slug"; fi
+  # PR de fork: código de terceiros não recebe os .env nem roda scripts de instalação.
+  local setup_args=""
+  if [[ "$kind" == pr && "$(cd "$root" && gh pr view "$num" --json isCrossRepository --jq .isCrossRepository)" != false ]]; then
+    setup_args=" --fork"
+  fi
+
+  local wt
+  wt="$(dirname "$root")/.worktrees/$(basename "$root")/$title"
+
+  if [[ -e "$wt" ]]; then
+    printf 'A worktree já existe, reabrindo: %s\n' "$wt"
+    prompt=""
+  else
+    mkdir -p "$(dirname "$wt")"
+    if [[ "$kind" == pr ]]; then
+      git -C "$root" worktree add --quiet --detach "$wt" "origin/$base"
+      if ! (cd "$wt" && gh pr checkout "$num"); then
+        git -C "$root" worktree remove --force "$wt"
+        die "não consegui abrir a PR $num (a branch dela já está em outra worktree?)"
+      fi
+    elif git -C "$root" show-ref --verify --quiet "refs/heads/$branch"; then
+      git -C "$root" worktree add --quiet "$wt" "$branch"
+    else
+      # --no-track: o primeiro "git push -u origin HEAD" define o upstream.
+      git -C "$root" worktree add --quiet --no-track -b "$branch" "$wt" "origin/$base"
+    fi
+    printf 'Worktree: %s\n' "$wt"
+    if [[ -z "$setup_args" ]]; then copy_local_files "$root" "$wt"; fi
+  fi
+
+  local claude_cmd="claude --name $title"
+  if [[ -n "$prompt" ]]; then claude_cmd="$claude_cmd '$prompt'"; fi
+  if on_mac_cmux; then open_cmux "$root" "$wt" "$title" "$claude_cmd" "$setup_args"
+  else open_tmux "$root" "$wt" "$title" "$claude_cmd" "$setup_args"; fi
+}
+
+cmd_setup() {
+  if [[ "${1:-}" == --fork ]]; then
+    echo "PR de fork: .env não copiado e dependências não instaladas. Leia o diff antes de instalar."
+    return 0
+  fi
+  local pm=""
+  if [[ -f pnpm-lock.yaml ]]; then pm="pnpm install --frozen-lockfile"
+  elif [[ -f bun.lock || -f bun.lockb ]]; then pm="bun install --frozen-lockfile"
+  elif [[ -f yarn.lock ]]; then pm="yarn install"
+  elif [[ -f package-lock.json ]]; then pm="npm ci"
+  fi
+  if [[ -z "$pm" ]]; then echo "Sem lockfile de Node aqui: nada para instalar."
+  elif [[ -d node_modules ]]; then echo "Dependências já instaladas."
+  else
+    echo "> $pm"
+    $pm || die "a instalação falhou; rode '$pm' de novo aqui"
+  fi
+  if [[ -n "${CMUX_PORT:-}" ]]; then
+    echo "Portas reservadas para esta sessão: $CMUX_PORT a ${CMUX_PORT_END:-$CMUX_PORT}"
+  fi
+}
+
+# Lista "raiz<TAB>worktree<TAB>branch" das worktrees criadas pelo cwt.
+worktrees() {
+  local root
+  repos | while IFS= read -r root; do
+    git -C "$root" worktree list --porcelain | awk -v root="$root" '
+      /^worktree /{wt=substr($0,10); br="(sem branch)"}
+      /^branch /{br=substr($0,8); sub("refs/heads/","",br)}
+      /^$/{ if (index(wt,"/.worktrees/")) print root "\t" wt "\t" br }'
+  done
+}
+
+cmd_ls() {
+  local root wt br state
+  worktrees | while IFS=$'\t' read -r root wt br; do
+    state=limpa
+    if [[ -n "$(git -C "$wt" status --porcelain 2>/dev/null)" ]]; then state="com mudanças"; fi
+    printf '%-22s %-46s %s\n' "$(basename "$root")" "$br" "$state"
+  done
+}
+
+cmd_rm() {
+  local wt root br
+  wt="$(git -C "${1:-$PWD}" rev-parse --show-toplevel)" || die "não é uma worktree"
+  root="$(main_root "$wt")" || die "não achei o repositório principal"
+  [[ "$wt" != "$root" ]] || die "este é o checkout principal, não uma worktree"
+  [[ -z "$(git -C "$wt" status --porcelain)" ]] || die "há mudanças sem commit em $wt"
+  br="$(git -C "$wt" branch --show-current)"
+  echo "Remover $wt (a branch ${br:-sem nome} continua no repositório)."
+  confirm "Confirma?" || return 0
+  cd "$root"
+  git worktree remove "$wt"
+  echo "Removida. Feche este workspace com Cmd+Shift+W."
+}
+
+cmd_prune() {
+  need gh
+  local root wt br head merged list=""
+  while IFS=$'\t' read -r root wt br; do
+    if [[ -z "$br" || "$br" == "(sem branch)" ]]; then continue; fi
+    if [[ -n "$(git -C "$wt" status --porcelain)" ]]; then continue; fi
+    head="$(git -C "$wt" rev-parse HEAD)"
+    # Squash merge não deixa a branch "merged" no git: vale a PR no GitHub,
+    # e só quando o último commit local é o mesmo que foi mergeado.
+    merged="$(cd "$wt" && gh pr list --head "$br" --state merged --json headRefOid --jq '.[].headRefOid' </dev/null || true)"
+    if grep -qx "$head" <<<"$merged"; then
+      list="$list$root"$'\t'"$wt"$'\t'"$br"$'\n'
+      printf '  %s  %s\n' "$(basename "$root")" "$br"
+    fi
+  done < <(worktrees)
+  if [[ -z "$list" ]]; then echo "Nenhuma worktree de PR mergeada."; return 0; fi
+  confirm "Remover estas worktrees e as branches locais?" || return 0
+  while IFS=$'\t' read -r root wt br; do
+    if [[ -z "$root" ]]; then continue; fi
+    git -C "$root" worktree remove "$wt" && git -C "$root" branch -D "$br"
+  done <<<"$list"
+}
+
+cmd_vps() {
+  local sub="${1:-new}"
+  case "$sub" in
+    setup)
+      local dir
+      dir="$(cd "$(dirname "$SELF")/.." && pwd -P)"
+      tar -C "$dir" -cf - bin vps | ssh "$VPS" 'mkdir -p ~/.local/share/cwt && tar -C ~/.local/share/cwt -xf -'
+      ssh -t "$VPS" 'bash ~/.local/share/cwt/vps/bootstrap.sh'
+      ;;
+    new) need cmux; cmux ssh "$VPS" --name "$VPS" --command "\$HOME/.local/bin/cwt new" ;;
+    attach) need cmux; cmux ssh-tmux "$VPS" ;;
+    ls) ssh "$VPS" 'tmux ls' ;;
+    *) usage; exit 1 ;;
+  esac
+}
+
+# O binário real, quando chamado pelo link em ~/.local/bin.
+if [[ -L "$SELF" ]]; then SELF="$(perl -MCwd=realpath -e 'print realpath(shift)' "$SELF")"; fi
+
+case "${1:-new}" in
+  new) shift || true; cmd_new "$@" ;;
+  setup) shift; cmd_setup "$@" ;;
+  ls) cmd_ls ;;
+  rm) shift; cmd_rm "$@" ;;
+  prune) cmd_prune ;;
+  vps) shift; cmd_vps "$@" ;;
+  -h|--help|help) usage ;;
+  *) usage; exit 1 ;;
+esac

@@ -1,0 +1,124 @@
+{
+  "$schema": "https://raw.githubusercontent.com/manaflow-ai/cmux/main/web/data/cmux.schema.json",
+  "schemaVersion": 1,
+
+  "app": {
+    "defaultWorkspacePath": "~/dev"
+  },
+
+  "terminal": {
+    // Igual ao iTerm2: selecionar já copia.
+    "copyOnSelect": true,
+    "autoResumeAgentSessions": true,
+    // Sessões do Claude paradas há 10 min, fora da tela e acima de 8 abertas, dormem.
+    // Voltam com --resume quando você abre a aba.
+    "agentHibernation": { "enabled": true, "idleSeconds": 600, "maxLiveTerminals": 8 }
+  },
+
+  "sidebar": {
+    // PRs abrem no seu navegador, onde você já está logado no GitHub.
+    "openPullRequestLinksInCmuxBrowser": false
+  },
+
+  "browser": {
+    // Só o app local abre no navegador do cmux; o resto vai para o navegador padrão.
+    "hostsToOpenInEmbeddedBrowser": ["localhost", "*.localhost", "127.0.0.1"]
+  },
+
+  // Necessário para "VPS: espelhar sessões" (cmux ssh-tmux).
+  "remoteTmux": { "beta": { "enabled": true } },
+
+  "actions": {
+    "nova-sessao": {
+      "type": "workspace",
+      "title": "Nova sessão (worktree + Claude)",
+      "keywords": ["worktree", "claude", "issue", "pr"],
+      "icon": { "type": "symbol", "name": "arrow.triangle.branch" },
+      "workspace": {
+        "name": "Nova sessão",
+        "layout": {
+          "pane": {
+            "surfaces": [
+              { "type": "terminal", "name": "Nova sessão", "command": "CWT_LAUNCHER=1 ~/dev/configs/cmux/bin/cwt new", "focus": true }
+            ]
+          }
+        }
+      }
+    },
+    "nova-sessao-outro-projeto": {
+      "type": "workspace",
+      "title": "Nova sessão em outro projeto",
+      "keywords": ["worktree", "projeto", "repo"],
+      "shortcut": "cmd+ctrl+p",
+      "icon": { "type": "symbol", "name": "folder.badge.plus" },
+      "workspace": {
+        "name": "Nova sessão",
+        "cwd": "~/dev",
+        "layout": {
+          "pane": {
+            "surfaces": [
+              { "type": "terminal", "name": "Nova sessão", "command": "CWT_LAUNCHER=1 ~/dev/configs/cmux/bin/cwt new", "focus": true }
+            ]
+          }
+        }
+      }
+    },
+    "fila-de-review": {
+      "type": "workspace",
+      "title": "Fila de review (josue)",
+      "keywords": ["review", "inbox", "pr"],
+      "shortcut": "cmd+ctrl+i",
+      "restart": "ignore",
+      "icon": { "type": "symbol", "name": "tray.full" },
+      "workspace": {
+        "name": "Fila de review",
+        "cwd": "~/dev",
+        "layout": {
+          "pane": {
+            "surfaces": [
+              { "type": "terminal", "name": "Claude", "command": "claude --name fila-de-review /josue:review-inbox", "focus": true }
+            ]
+          }
+        }
+      }
+    },
+    "vps-nova-sessao": {
+      "type": "command",
+      "title": "VPS: nova sessão",
+      "keywords": ["ssh", "remoto", "vps"],
+      "shortcut": "cmd+ctrl+v",
+      "command": "~/dev/configs/cmux/bin/cwt vps",
+      "newWorkspaceMenu": false,
+      "icon": { "type": "symbol", "name": "server.rack" }
+    },
+    "vps-espelhar": {
+      "type": "command",
+      "title": "VPS: espelhar sessões",
+      "keywords": ["ssh", "tmux", "vps", "attach"],
+      "command": "~/dev/configs/cmux/bin/cwt vps attach"
+    },
+    "limpar-worktrees": {
+      "type": "command",
+      "title": "Limpar worktrees de PRs mergeadas",
+      "keywords": ["prune", "worktree"],
+      "command": "~/dev/configs/cmux/bin/cwt prune"
+    },
+    "josue-qa": { "type": "text", "title": "josue: QA", "text": "/josue:qa", "submit": true },
+    "josue-open-pr": { "type": "text", "title": "josue: abrir PR", "text": "/josue:open-pr", "submit": true },
+    "josue-address-review": { "type": "text", "title": "josue: responder review", "text": "/josue:address-review", "submit": true }
+  },
+
+  "ui": {
+    "newWorkspace": {
+      "action": "nova-sessao",
+      "contextMenu": [
+        "nova-sessao",
+        "nova-sessao-outro-projeto",
+        "vps-nova-sessao",
+        { "type": "separator" },
+        { "action": "cmux.newWorkspace", "title": "Terminal vazio" },
+        { "action": "cmux.newBrowser", "title": "Navegador" }
+      ]
+    }
+  }
+}
