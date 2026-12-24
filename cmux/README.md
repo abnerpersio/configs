@@ -16,7 +16,7 @@ Grava `~/.config/cmux/cmux.json` e `~/.config/ghostty/` (com backup do que exist
 
 | Atalho | O que faz |
 |---|---|
-| `⌘N` ou `+` | Nova sessão no projeto do workspace atual: pergunta a tarefa, cria a worktree e abre o Claude |
+| `⌘N` ou `+` | Nova sessão no projeto do workspace atual: pergunta a tarefa e se abre o Claude ou um terminal, e cria a worktree |
 | `⌃⌘P` | O mesmo, escolhendo o projeto |
 | `⌃⌘I` | Fila de review (`/josue:review-inbox`) |
 | `⌃⌘V` | Nova sessão na VPS |
@@ -31,6 +31,8 @@ O que digitar em "Tarefa":
 | `fix: total errado` | `fix/total-errado` | nada |
 | `#42` | `feat/42-...` ou `fix/42-...`, pela label | `/josue:implement-issue 42` |
 | `pr 17` | a da PR | `/josue:review-pr 17` |
+
+Depois da tarefa, `Enter` ou `1` abre o Claude e `2` abre um terminal puro, na mesma worktree. No terminal puro, `#42` e `pr 17` só preparam a branch, sem rodar a skill. Para pular a pergunta: `cwt new --claude` ou `cwt new --terminal`.
 
 As worktrees ficam em `.worktrees/<projeto>/`, ao lado do projeto, e partem sempre de `origin/<branch padrão>` atualizado. Os `.env*`, `.dev.vars*` e `.claude/settings.local.json` do checkout principal são copiados, menos em PR de fork, que também não instala dependências. Para copiar outros arquivos ignorados pelo git, liste os padrões num `.worktreeinclude` na raiz do projeto.
 

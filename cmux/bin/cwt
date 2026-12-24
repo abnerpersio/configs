@@ -11,7 +11,8 @@ export PATH="$PATH:$HOME/.local/bin:/opt/homebrew/bin:/usr/local/bin"
 
 usage() {
   cat <<'TXT'
-cwt new [tarefa] [--repo <pasta>]   nova worktree + Claude
+cwt new [tarefa] [--repo <pasta>] [--claude | --terminal]
+    nova worktree; sem a última opção, pergunta se abre o Claude ou um terminal
     tarefa: "lembretes de pedidos"  -> feat/lembretes-de-pedidos
             "fix: total errado"     -> fix/total-errado
             "#42"                   -> issue 42, com /josue:implement-issue
@@ -109,15 +110,20 @@ on_mac_cmux() { [[ "$(uname -s)" == Darwin ]] && command -v cmux >/dev/null 2>&1
 open_cmux() {
   local root="$1" wt="$2" title="$3" claude_cmd="$4" setup_args="$5"
   local group_ref out layout
-  local group_args=()
+  local group_args=() main_surface
   # Um grupo por projeto na barra lateral. Sem suporte a grupos, segue sem.
   out="$(cmux workspace-group create --name "$(basename "$root")" --cwd "$root" \
     --idempotency-key "cwt:$root" 2>/dev/null || true)"
   group_ref="$(printf '%s' "$out" | grep -oE 'workspace_group:[0-9]+' | head -1 || true)"
   if [[ -n "$group_ref" ]]; then group_args=(--group "$group_ref"); fi
+  if [[ -n "$claude_cmd" ]]; then
+    main_surface="{\"type\":\"terminal\",\"name\":\"Claude\",\"command\":\"$claude_cmd\",\"focus\":true}"
+  else
+    main_surface="{\"type\":\"terminal\",\"name\":\"Terminal\",\"focus\":true}"
+  fi
   # claude_cmd e SELF não têm aspas duplas nem barra invertida: seguro em JSON.
   layout="{\"direction\":\"horizontal\",\"split\":0.64,\"children\":[
-    {\"pane\":{\"surfaces\":[{\"type\":\"terminal\",\"name\":\"Claude\",\"command\":\"$claude_cmd\",\"focus\":true}]}},
+    {\"pane\":{\"surfaces\":[$main_surface]}},
     {\"pane\":{\"surfaces\":[{\"type\":\"terminal\",\"name\":\"Setup e dev\",\"command\":\"'$SELF' setup$setup_args\"}]}}]}"
   cmux new-workspace --name "$title" --cwd "$wt" --focus true \
     ${group_args[@]+"${group_args[@]}"} --layout "$layout" >/dev/null
@@ -135,19 +141,33 @@ open_tmux() {
   if ! tmux has-session -t "=$name" 2>/dev/null; then
     pane="$(tmux new-session -d -P -F '#{pane_id}' -s "$name" -c "$wt")"
     tmux split-window -d -h -l 36% -t "$pane" -c "$wt" "'$SELF' setup$setup_args; exec \"\${SHELL:-/bin/bash}\" -l"
-    tmux send-keys -t "$pane" -l "$claude_cmd"
-    tmux send-keys -t "$pane" Enter
+    if [[ -n "$claude_cmd" ]]; then
+      tmux send-keys -t "$pane" -l "$claude_cmd"
+      tmux send-keys -t "$pane" Enter
+    fi
   fi
   printf 'Sessão tmux: %s\n' "$name"
   if [[ ! -t 0 ]]; then return 0; fi
   if [[ -n "${TMUX:-}" ]]; then tmux switch-client -t "=$name"; else exec tmux attach -t "=$name"; fi
 }
 
+pick_app() {
+  local a
+  while true; do
+    read -r -p 'Abrir com: [1] Claude  [2] Terminal  (Enter = Claude) ' a || return 1
+    case "$a" in
+      ""|1|[cC]*) echo claude; return ;;
+      2|[tT]*) echo terminal; return ;;
+    esac
+  done
+}
+
 cmd_new() {
-  local task="" repo=""
+  local task="" repo="" app=""
   while [[ $# -gt 0 ]]; do
     case "$1" in
       --repo) repo="${2:?--repo precisa de uma pasta}"; shift 2 ;;
+      --claude|--terminal) app="${1#--}"; shift ;;
       *) task="${task:+$task }$1"; shift ;;
     esac
   done
@@ -164,6 +184,11 @@ cmd_new() {
   if [[ -z "$task" ]]; then
     printf 'Tarefa: descrição, "fix: ...", #issue ou "pr N". Vazio cria um rascunho.\n'
     read -r -p '> ' task
+  fi
+
+  if [[ -z "$app" ]]; then
+    # Sem terminal interativo (script, pipe) não há a quem perguntar.
+    if [[ -t 0 ]]; then app="$(pick_app)" || die "nada escolhido"; else app=claude; fi
   fi
 
   local kind=topic num="" type=feat branch slug title prompt=""
@@ -235,8 +260,11 @@ cmd_new() {
     if [[ -z "$setup_args" ]]; then copy_local_files "$root" "$wt"; fi
   fi
 
-  local claude_cmd="claude --name $title"
-  if [[ -n "$prompt" ]]; then claude_cmd="$claude_cmd '$prompt'"; fi
+  local claude_cmd=""
+  if [[ "$app" == claude ]]; then
+    claude_cmd="claude --name $title"
+    if [[ -n "$prompt" ]]; then claude_cmd="$claude_cmd '$prompt'"; fi
+  fi
   if on_mac_cmux; then open_cmux "$root" "$wt" "$title" "$claude_cmd" "$setup_args"
   else open_tmux "$root" "$wt" "$title" "$claude_cmd" "$setup_args"; fi
 }

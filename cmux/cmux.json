@@ -31,7 +31,7 @@
   "actions": {
     "nova-sessao": {
       "type": "workspace",
-      "title": "Nova sessão (worktree + Claude)",
+      "title": "Nova sessão (worktree + Claude ou terminal)",
       "keywords": ["worktree", "claude", "issue", "pr"],
       "icon": { "type": "symbol", "name": "arrow.triangle.branch" },
       "workspace": {
